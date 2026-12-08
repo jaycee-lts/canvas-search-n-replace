@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<!-- saved from url=(0083)https://d36d0xoi3o4xl7.cloudfront.net/OoDL-Internal/Tools/canvas-export-search.html -->
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Search a Canvas course export locally in your browser.">
+  <title>Canvas Export Search</title>
+  <style>
+:root {
+  --ink: #24181c;
+  --ink-soft: #5c4650;
+  --muted: #816b74;
+  --paper: #fbf6f8;
+  --card: #ffffff;
+  --line: #eadde2;
+  --line-strong: #d8c2cb;
+  --accent: #8c1d40;
+  --accent-dark: #65132e;
+  --accent-soft: #f4dfe7;
+  --warm: #ffc627;
+  --danger: #b42318;
+  --danger-soft: #fef3f2;
+  --shadow: 0 14px 40px rgba(83, 25, 45, .08);
+  --radius: 18px;
+  font-family: "Manrope", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 92% 3%, rgba(140, 29, 64, .13), transparent 25rem), var(--paper); }
+button, input, textarea, select { font: inherit; }
+button { cursor: pointer; }
+.hidden { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.shell { width: min(1040px, calc(100% - 32px)); margin: 0 auto; padding: 38px 0 56px; }
+
+.site-header { display: flex; align-items: center; gap: 14px; margin-bottom: 34px; }
+.site-header h1 { margin: 0; font-size: 21px; letter-spacing: -.03em; }
+.site-header p { margin: 3px 0 0; color: var(--muted); font-size: 14px; }
+.brand-mark { width: 45px; height: 45px; display: grid; place-items: center; color: white; border-radius: 14px; background: linear-gradient(145deg, #a52a51, #65132e); box-shadow: 0 8px 22px rgba(140,29,64,.25); }
+.brand-mark svg { width: 25px; }
+.privacy-pill { margin-left: auto; padding: 7px 11px; border: 1px solid #dec0cc; background: rgba(255,255,255,.68); color: var(--accent-dark); border-radius: 99px; font-size: 12px; font-weight: 700; }
+
+.setup-grid { display: grid; grid-template-columns: .88fr 1.12fr; gap: 18px; }
+.card { background: rgba(255,255,255,.94); border: 1px solid rgba(24,32,29,.08); border-radius: var(--radius); box-shadow: var(--shadow); }
+.intro-card { padding: 34px; display: flex; flex-direction: column; }
+.intro-card h2, .search-card h2, .results-title-row h2 { margin: 5px 0 12px; letter-spacing: -.045em; line-height: 1.12; }
+.intro-card h2 { font-size: clamp(30px, 4vw, 43px); max-width: 12ch; }
+.eyebrow { margin: 0; color: var(--accent); text-transform: uppercase; letter-spacing: .13em; font-size: 11px; font-weight: 800; }
+.lede { margin: 0 0 28px; color: var(--ink-soft); line-height: 1.7; font-size: 15px; }
+details { margin-top: auto; border-top: 1px solid var(--line); padding-top: 18px; }
+summary { color: var(--ink-soft); font-size: 13px; font-weight: 700; cursor: pointer; }
+details ol { padding-left: 20px; margin: 14px 0 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
+code { font-family: "DM Mono", monospace; font-size: .92em; }
+
+.upload-card { padding: 16px; display: flex; flex-direction: column; }
+.drop-zone { min-height: 240px; flex: 1; padding: 42px 25px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; border: 1.5px dashed var(--line-strong); border-radius: 14px; text-align: center; background: linear-gradient(rgba(255,255,255,.78), rgba(255,255,255,.78)), radial-gradient(circle, #d8c2cb 1px, transparent 1px); background-size: auto, 18px 18px; transition: .18s ease; cursor: pointer; }
+.drop-zone:hover, .drop-zone.dragging { border-color: var(--accent); background-color: var(--accent-soft); box-shadow: inset 0 0 0 4px rgba(140,29,64,.07); }
+.drop-zone input { display: none; }
+.drop-zone > span:last-child { color: var(--muted); font-size: 13px; }
+.drop-icon { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%; background: var(--card); color: var(--accent); box-shadow: 0 7px 22px rgba(83,25,45,.11); margin-bottom: 6px; }
+.drop-icon svg { width: 25px; }
+.file-chip { flex: 0 0 auto; width: 100%; margin-top: 12px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 13px; background: white; }
+.file-chip div { min-width: 0; display: flex; flex-direction: column; }
+.file-chip strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.file-chip span:not(.file-icon) { color: var(--muted); font-size: 12px; }
+.file-icon { font-family: "DM Mono", monospace; font-size: 9px; font-weight: 500; color: var(--accent-dark); background: var(--accent-soft); padding: 9px 6px; border-radius: 7px; }
+.icon-button { width: 30px; height: 30px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 22px; line-height: 1; }
+.icon-button:hover { color: var(--danger); background: var(--danger-soft); }
+
+.search-card { grid-column: 1 / -1; padding: 28px 30px 30px; }
+.section-heading { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
+.example-action { max-width: 190px; display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+.example-action span { color: var(--muted); font-size: 9.5px; line-height: 1.35; }
+.search-card h2 { font-size: 25px; }
+.search-card > label { display: block; margin: 18px 0 7px; font-size: 13px; font-weight: 700; }
+.search-card .section-heading + label { margin-top: 8px; }
+.optional-label { margin-left: 5px; color: var(--muted); font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; }
+.url-field { display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: #fffafb; transition: .15s ease; }
+.url-field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(140,29,64,.1); }
+.url-field svg { width: 18px; flex: 0 0 auto; color: var(--muted); }
+.url-field input { width: 100%; height: 44px; border: 0; outline: 0; color: var(--ink); background: transparent; font-size: 13px; }
+.url-help { margin-bottom: 2px; }
+textarea { width: 100%; min-height: 150px; padding: 14px 15px; resize: vertical; border: 1px solid var(--line-strong); border-radius: 12px; color: var(--ink); background: #fffafb; font-family: "DM Mono", monospace; font-size: 13px; line-height: 1.65; outline: none; }
+textarea:focus, .filter-field:focus-within, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(140,29,64,.1); }
+.field-help { margin: 7px 0 0; color: var(--muted); font-size: 11.5px; }
+.text-button { border: 0; padding: 6px; color: var(--accent); background: transparent; font-size: 12px; font-weight: 700; }
+.text-button:hover { color: var(--accent-dark); text-decoration: underline; }
+.options { display: flex; flex-wrap: wrap; gap: 9px 22px; margin: 20px 0 24px; }
+.check { display: flex; align-items: center; gap: 7px; color: var(--ink-soft); font-size: 12.5px; cursor: pointer; }
+.check input { width: 16px; height: 16px; accent-color: var(--accent); }
+.regex-help { margin: -12px 0 20px; padding: 10px 12px; border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; color: var(--ink-soft); background: #fbf1f5; font-size: 11.5px; line-height: 1.55; }
+.message { margin-bottom: 14px; padding: 10px 12px; color: var(--danger); background: var(--danger-soft); border: 1px solid #fecdca; border-radius: 10px; font-size: 12px; }
+.primary-button, .secondary-button { min-height: 44px; display: inline-flex; justify-content: center; align-items: center; gap: 8px; border-radius: 11px; font-weight: 700; font-size: 13px; transition: .15s ease; }
+.primary-button { width: 100%; border: 1px solid var(--accent); color: white; background: var(--accent); box-shadow: 0 7px 18px rgba(140,29,64,.2); }
+.primary-button:hover:not(:disabled) { background: var(--accent-dark); border-color: var(--accent-dark); transform: translateY(-1px); }
+.primary-button:disabled { opacity: .42; cursor: not-allowed; box-shadow: none; }
+.primary-button svg { width: 18px; }
+.primary-button.compact, .secondary-button { width: auto; padding: 0 16px; }
+.secondary-button { border: 1px solid var(--line-strong); color: var(--ink-soft); background: white; }
+.secondary-button:hover { color: var(--ink); border-color: var(--ink-soft); }
+
+.progress-card { padding: 34px; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 20px; }
+.progress-card h2 { margin: 0 0 5px; font-size: 20px; }
+.progress-card p { margin: 0 0 15px; color: var(--muted); font-size: 13px; }
+.spinner { width: 42px; height: 42px; border: 4px solid var(--accent-soft); border-top-color: var(--accent); border-radius: 50%; animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.progress-track { height: 7px; overflow: hidden; border-radius: 99px; background: #f0e5e9; }
+.progress-track span { display: block; width: 3%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent), #c24b72); transition: width .2s ease; }
+
+.results-title-row { display: flex; justify-content: space-between; gap: 20px; align-items: end; margin: 2px 0 22px; }
+.results-title-row h2 { font-size: 30px; margin-bottom: 7px; }
+.results-title-row > div > p:last-child { margin: 0; color: var(--muted); font-size: 13px; }
+.result-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 15px; }
+.summary-card { padding: 18px; display: flex; flex-direction: column; gap: 4px; background: white; border: 1px solid rgba(83,25,45,.09); border-radius: 14px; box-shadow: 0 7px 24px rgba(83,25,45,.05); }
+.summary-card > span:nth-child(2) { color: var(--muted); font-size: 11.5px; }
+.summary-card .summary-detail { margin-top: 4px; color: var(--muted); font-size: 9.5px; line-height: 1.45; }
+.summary-number { font-size: 26px; font-weight: 700; letter-spacing: -.04em; }
+.summary-number.accent { color: var(--accent); }
+.summary-number.muted { color: var(--muted); }
+.result-toolbar { display: flex; align-items: center; gap: 14px; padding: 12px; margin-bottom: 14px; box-shadow: none; }
+.filter-field { flex: 1; display: flex; align-items: center; gap: 8px; padding: 0 11px; border: 1px solid var(--line); border-radius: 10px; background: #fffafb; }
+.filter-field svg { width: 17px; color: var(--muted); }
+.filter-field input { width: 100%; height: 39px; border: 0; outline: 0; background: transparent; font-size: 12.5px; }
+.select-field { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11.5px; }
+select { padding: 8px 28px 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: white; color: var(--ink-soft); outline: 0; font-size: 12px; }
+
+.result-group { margin-bottom: 12px; overflow: hidden; }
+.group-header-row { display: flex; align-items: center; background: white; }
+.group-header { min-width: 0; flex: 1; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 11px; padding: 14px 16px; border: 0; background: transparent; color: var(--ink); text-align: left; }
+.group-header:hover { background: #fff9fb; }
+.group-chevron { color: var(--muted); transition: transform .18s ease; }
+.result-group.collapsed .group-chevron { transform: rotate(-90deg); }
+.group-title { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.group-title strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.group-title small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-family: "DM Mono", monospace; font-size: 9.5px; font-weight: 400; }
+.group-count { padding: 3px 8px; color: var(--accent-dark); background: var(--accent-soft); border-radius: 99px; font-size: 10.5px; font-weight: 800; }
+.open-page-link { flex: 0 0 auto; margin-right: 13px; display: inline-flex; align-items: center; gap: 5px; padding: 7px 10px; border: 1px solid #dec0cc; border-radius: 9px; color: var(--accent-dark); background: #fff8fb; text-decoration: none; font-size: 10.5px; font-weight: 800; }
+.open-page-link:hover { border-color: var(--accent); background: var(--accent-soft); }
+.open-page-link svg { width: 12px; }
+.group-body { border-top: 1px solid var(--line); padding: 2px 16px 10px; }
+.result-group.collapsed .group-body { display: none; }
+.match-row { display: grid; grid-template-columns: minmax(100px, 170px) 1fr auto; gap: 14px; align-items: start; padding: 13px 0; border-bottom: 1px solid var(--line); }
+.match-row:last-child { border-bottom: 0; }
+.match-term { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--accent-dark); font-family: "DM Mono", monospace; font-size: 11px; font-weight: 500; }
+.match-main { min-width: 0; }
+.match-context { overflow-wrap: anywhere; color: var(--ink-soft); font-family: "DM Mono", monospace; font-size: 11.5px; line-height: 1.65; }
+.match-context mark { padding: 1px 2px; border-radius: 3px; color: #563b00; background: #ffe6a6; font-weight: 500; }
+.match-meta { margin-top: 5px; color: var(--muted); font-size: 10.5px; }
+.match-meta a { color: var(--accent); font-weight: 700; text-decoration: none; }
+.match-meta a:hover { text-decoration: underline; }
+.scope-badge { padding: 3px 7px; border: 1px solid var(--line); border-radius: 99px; color: var(--muted); font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+.empty-state { padding: 48px; text-align: center; }
+.empty-state div { width: 48px; height: 48px; margin: 0 auto 12px; display: grid; place-items: center; color: var(--accent); background: var(--accent-soft); border-radius: 50%; font-size: 24px; }
+.empty-state h3 { margin: 0 0 6px; }
+.empty-state p, .filter-empty { margin: 0; color: var(--muted); font-size: 13px; }
+.filter-empty { padding: 30px; text-align: center; }
+
+footer { padding: 0 16px 28px; text-align: center; color: var(--muted); font-size: 10.5px; }
+
+@media (max-width: 720px) {
+  .shell { width: min(100% - 20px, 1040px); padding-top: 22px; }
+  .site-header p { display: none; }
+  .setup-grid { grid-template-columns: 1fr; }
+  .search-card { grid-column: auto; }
+  .intro-card { padding: 26px; }
+  .intro-card h2 { max-width: 16ch; }
+  .upload-card { min-height: 270px; }
+  .drop-zone { min-height: 220px; }
+  .summary-grid { grid-template-columns: 1fr 1fr; }
+  .results-title-row { align-items: start; flex-direction: column; }
+  .result-actions { width: 100%; }
+  .result-actions button { flex: 1; }
+  .result-toolbar { align-items: stretch; flex-direction: column; }
+  .select-field { justify-content: space-between; }
+  .match-row { grid-template-columns: 1fr auto; gap: 7px 10px; }
+  .match-term { grid-column: 1 / -1; }
+  .section-heading { align-items: flex-start; }
+  .example-action { max-width: 145px; }
+  .open-page-link span { display: none; }
+  .open-page-link { padding: 8px; }
+}
+
+  </style>
+  <script defer src="./jszip.bundle.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="site-header">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none">
+          <path d="M14 5a9 9 0 1 0 5.7 16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></path>
+          <path d="m20 19 7 7M11 14h8M15 10v8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></path>
+        </svg>
+      </div>
+      <div>
+        <h1>Canvas Export Search</h1>
+        <p>Find text, links, code, and filenames inside a Canvas course export.</p>
+      </div>
+      <span class="privacy-pill">Runs locally</span>
+    </header>
+
+    <section id="setup-view" class="setup-grid">
+      <article class="card intro-card">
+        <p class="eyebrow">Course content audit</p>
+        <h2>Search the whole course in one pass.</h2>
+        <p class="lede">Add words, phrases, URLs, or regular expressions. Your export is unpacked and searched in this browser; it is never uploaded.</p>
+
+        <details>
+          <summary>How to export a course from Canvas</summary>
+          <ol>
+            <li>Open the Canvas course and choose <strong>Settings</strong>.</li>
+            <li>Select <strong>Export Course Content</strong>.</li>
+            <li>Choose <strong>Course</strong>, then create and download the export.</li>
+            <li>Drop the resulting <code>.imscc</code> file here.</li>
+          </ol>
+        </details>
+      </article>
+
+      <article class="card upload-card">
+        <label id="drop-zone" class="drop-zone" for="file-input">
+          <input id="file-input" type="file" accept=".imscc,.zip">
+          <span class="drop-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          </span>
+          <strong>Drop a Canvas export here</strong>
+          <span>or click to choose an <code>.imscc</code> or <code>.zip</code> file</span>
+        </label>
+
+        <div id="file-chip" class="file-chip hidden">
+          <span class="file-icon" aria-hidden="true">ZIP</span>
+          <div>
+            <strong id="selected-file-name"></strong>
+            <span id="selected-file-size"></span>
+          </div>
+          <button id="remove-file" class="icon-button" type="button" aria-label="Remove selected file">×</button>
+        </div>
+      </article>
+
+      <article class="card search-card">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Search list</p>
+            <h2>What should we find?</h2>
+          </div>
+          <div class="example-action">
+            <button id="load-example" class="text-button" type="button">Load examples</button>
+            <span>Replaces anything already in the search box.</span>
+          </div>
+        </div>
+
+        <label for="course-url">Canvas course URL <span class="optional-label">Optional</span></label>
+        <div class="url-field">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.4"></circle><path d="M3 10h14M10 3c2 2 3 4.3 3 7s-1 5-3 7c-2-2-3-4.3-3-7s1-5 3-7Z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path></svg>
+          <input id="course-url" type="url" inputmode="url" placeholder="https://canvas.example.edu/courses/12345">
+        </div>
+        <p class="field-help url-help">Paste the URL from any page in this course to add direct “Open in Canvas” links to page results.</p>
+
+        <label for="search-terms">One search per line</label>
+        <textarea id="search-terms" rows="7" placeholder="old department name
+example.edu/old-page
+Spring 2024"></textarea>
+        <p class="field-help">Blank lines are ignored. In regular-expression mode, each line is treated as a separate pattern.</p>
+
+        <label for="replacement-terms">Replacement phrases <span class="optional-label">Optional</span></label>
+        <textarea id="replacement-terms" rows="4" placeholder="new department name
+new.example.edu/page
+Fall 2026"></textarea>
+        <p class="field-help">To replace text, enter one non-empty replacement per search phrase, in the same order; blank lines are ignored. Replacements change readable file contents only; filenames and skipped files stay unchanged. Search results are capped per phrase and file, but replacement applies to all matches.</p>
+
+        <div class="options" aria-label="Search options">
+          <label class="check"><input id="use-regex" type="checkbox"><span>Regular expressions</span></label>
+          <label class="check"><input id="case-sensitive" type="checkbox"><span>Case sensitive</span></label>
+          <label class="check"><input id="whole-word" type="checkbox"><span>Whole words</span></label>
+          <label class="check"><input id="search-filenames" type="checkbox" checked=""><span>Include filenames</span></label>
+        </div>
+        <p class="regex-help"><strong>Regular expressions</strong> are advanced search patterns. For example, <code>Spring 20\d{2}</code> finds “Spring” followed by any four-digit year. Leave this off for ordinary words, phrases, or URLs.</p>
+
+        <div id="validation-message" class="message hidden" role="alert"></div>
+        <button id="scan-button" class="primary-button" type="button" disabled="">
+          <span>Search course export</span>
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m7 4 6 6-6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        </button>
+      </article>
+    </section>
+
+    <section id="progress-view" class="card progress-card hidden" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <div>
+        <h2>Searching your course</h2>
+        <p id="progress-label">Opening the export…</p>
+        <div class="progress-track"><span id="progress-bar"></span></div>
+      </div>
+    </section>
+
+    <section id="results-view" class="hidden">
+      <div class="results-title-row">
+        <div>
+          <p class="eyebrow">Search complete</p>
+          <h2 id="course-title">Canvas course export</h2>
+          <p id="results-subtitle"></p>
+        </div>
+        <div class="result-actions">
+          <button id="new-search" class="secondary-button" type="button">Change search</button>
+          <button id="export-csv" class="primary-button compact" type="button">Export CSV</button>
+          <button id="replace-download" class="secondary-button" type="button" disabled>Prepare replaced export</button>
+        </div>
+      </div>
+
+      <p id="replace-status" class="field-help" role="status" aria-live="polite"></p>
+      <a id="replace-save" class="secondary-button hidden" href="#" download>Download replaced export</a>
+
+      <div class="summary-grid">
+        <article class="summary-card"><span id="match-count" class="summary-number accent">0</span><span>Matches</span></article>
+        <article class="summary-card"><span id="file-count" class="summary-number">0</span><span>Files with matches</span></article>
+        <article class="summary-card"><span id="searched-count" class="summary-number">0</span><span>Files searched</span></article>
+        <article class="summary-card"><span id="skipped-count" class="summary-number muted">0</span><span>Files skipped</span><span id="skipped-breakdown" class="summary-detail"></span></article>
+      </div>
+
+      <div class="card result-toolbar">
+        <label class="filter-field">
+          <span class="sr-only">Filter results</span>
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5" stroke="currentColor" stroke-width="1.5"></circle><path d="m12.5 12.5 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg>
+          <input id="result-filter" type="search" placeholder="Filter results by term, page, file, or context">
+        </label>
+        <label class="select-field">
+          <span>Group by</span>
+          <select id="group-by">
+            <option value="file">File</option>
+            <option value="term">Search term</option>
+          </select>
+        </label>
+      </div>
+
+      <div id="empty-results" class="card empty-state hidden">
+        <div aria-hidden="true">✓</div>
+        <h3>No matches found</h3>
+        <p>None of the search patterns appeared in the readable files in this export.</p>
+      </div>
+      <div id="result-list" class="result-list"></div>
+      <p id="filter-empty" class="filter-empty hidden">No results match this filter.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>Private by design: processing stays in your browser. Password-protected archives are not supported.</p>
+  </footer>
+  <script>
+"use strict";
+
+const TEXT_EXTENSIONS = new Set([
+  "html", "htm", "xhtml", "xml", "txt", "md", "markdown", "css", "js", "json",
+  "csv", "tsv", "yaml", "yml", "rtf", "vtt", "srt", "properties", "ini"
+]);
+const MAX_TEXT_FILE_BYTES = 8 * 1024 * 1024;
+const MAX_MATCHES_PER_PATTERN_PER_FILE = 500;
+
+const state = {
+  file: null,
+  replacementDownloadUrl: "",
+  results: [],
+  patterns: [],
+  searchedFiles: 0,
+  skippedFiles: 0,
+  skippedBreakdown: new Map(),
+  courseTitle: "Canvas course export",
+  courseBaseUrl: "",
+  fileInfo: new Map()
+};
+
+const $ = (selector) => document.querySelector(selector);
+const els = {
+  setup: $("#setup-view"),
+  progress: $("#progress-view"),
+  results: $("#results-view"),
+  fileInput: $("#file-input"),
+  dropZone: $("#drop-zone"),
+  fileChip: $("#file-chip"),
+  fileName: $("#selected-file-name"),
+  fileSize: $("#selected-file-size"),
+  removeFile: $("#remove-file"),
+  courseUrl: $("#course-url"),
+  terms: $("#search-terms"),
+  replacements: $("#replacement-terms"),
+  regex: $("#use-regex"),
+  caseSensitive: $("#case-sensitive"),
+  wholeWord: $("#whole-word"),
+  filenames: $("#search-filenames"),
+  validation: $("#validation-message"),
+  scan: $("#scan-button"),
+  progressLabel: $("#progress-label"),
+  progressBar: $("#progress-bar"),
+  courseTitle: $("#course-title"),
+  subtitle: $("#results-subtitle"),
+  matchCount: $("#match-count"),
+  fileCount: $("#file-count"),
+  searchedCount: $("#searched-count"),
+  skippedCount: $("#skipped-count"),
+  skippedBreakdown: $("#skipped-breakdown"),
+  filter: $("#result-filter"),
+  groupBy: $("#group-by"),
+  list: $("#result-list"),
+  empty: $("#empty-results"),
+  filterEmpty: $("#filter-empty"),
+  exportCsv: $("#export-csv"),
+  replaceDownload: $("#replace-download"),
+  replaceStatus: $("#replace-status"),
+  replaceSave: $("#replace-save")
+};
+
+function formatBytes(bytes) {
+  if (!bytes) return "0 B";
+  const units = ["B", "KB", "MB", "GB"];
+  const order = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+  return `${(bytes / 1024 ** order).toFixed(order ? 1 : 0)} ${units[order]}`;
+}
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function escapeHtml(value) {
+  return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[char]);
+}
+
+function getTerms() {
+  return els.terms.value.split(/\r?\n/).map((term) => term.trim()).filter(Boolean);
+}
+
+function getReplacementPairs() {
+  const terms = getTerms();
+  const raw = els.replacements.value;
+  if (!raw.trim()) return { pairs: [], error: "" };
+  const replacements = raw.split(/\r?\n/).map((value) => value.trim()).filter(Boolean);
+  if (replacements.length !== terms.length) {
+    return { pairs: [], error: `Enter exactly ${terms.length} replacement line${terms.length === 1 ? "" : "s"}, one for each search phrase.` };
+  }
+  return { pairs: terms.map((term, index) => ({ term, replacement: replacements[index] })), error: "" };
+}
+
+function updateReplaceButton() {
+  const { pairs, error } = getReplacementPairs();
+  const hasContentMatches = state.results.some((result) => result.scope === "content");
+  els.replaceDownload.disabled = Boolean(error) || pairs.length === 0 || !hasContentMatches;
+  if (error) {
+    els.replaceStatus.textContent = error;
+  } else if (pairs.length && !hasContentMatches && state.results.length) {
+    els.replaceStatus.textContent = "No readable file contents matched. Filename matches cannot be replaced.";
+  } else if (pairs.length) {
+    els.replaceStatus.textContent = "The original export stays unchanged. Replacements are applied in the order listed.";
+  } else {
+    els.replaceStatus.textContent = "Add replacement phrases to enable a replaced export download.";
+  }
+}
+
+function clearReplacementDownload() {
+  if (state.replacementDownloadUrl) URL.revokeObjectURL(state.replacementDownloadUrl);
+  state.replacementDownloadUrl = "";
+  els.replaceSave.removeAttribute("href");
+  els.replaceSave.removeAttribute("download");
+  els.replaceSave.classList.add("hidden");
+}
+
+function updateScanButton() {
+  els.scan.disabled = !(state.file && getTerms().length);
+}
+
+function showMessage(message = "") {
+  els.validation.textContent = message;
+  els.validation.classList.toggle("hidden", !message);
+}
+
+function setFile(file) {
+  clearReplacementDownload();
+  showMessage();
+  if (!file) {
+    state.file = null;
+    els.fileInput.value = "";
+    els.fileChip.classList.add("hidden");
+    updateScanButton();
+    return;
+  }
+  if (!/\.(imscc|zip)$/i.test(file.name)) {
+    setFile(null);
+    showMessage("Choose a Canvas .imscc file or a .zip archive.");
+    return;
+  }
+  state.file = file;
+  els.fileName.textContent = file.name;
+  els.fileSize.textContent = formatBytes(file.size);
+  els.fileChip.classList.remove("hidden");
+  updateScanButton();
+}
+
+function buildPatterns() {
+  const flags = els.caseSensitive.checked ? "g" : "gi";
+  const terms = getTerms();
+  return terms.map((term) => {
+    let source = els.regex.checked ? term : escapeRegExp(term);
+    if (els.wholeWord.checked) source = `\\b(?:${source})\\b`;
+    return { label: term, regex: new RegExp(source, flags) };
+  });
+}
+
+function normalizeCourseUrl(value) {
+  const trimmed = value.trim();
+  if (!trimmed) return "";
+  let url;
+  try {
+    url = new URL(trimmed);
+  } catch {
+    throw new Error("Enter a complete Canvas course URL, including https://.");
+  }
+  if (!/^https?:$/.test(url.protocol)) throw new Error("The Canvas course URL must begin with http:// or https://.");
+  const match = url.pathname.match(/^(.*?\/courses\/\d+)(?:\/|$)/i);
+  if (!match) throw new Error("The Canvas URL should include /courses/ followed by the course number.");
+  return `${url.origin}${match[1].replace(/\/$/, "")}`;
+}
+
+function extensionOf(path) {
+  const file = path.split("/").pop() || "";
+  return file.includes(".") ? file.split(".").pop().toLowerCase() : "";
+}
+
+function looksTextual(path) {
+  return TEXT_EXTENSIONS.has(extensionOf(path)) || /(?:^|\/)(imsmanifest|course_settings)\b/i.test(path);
+}
+
+function skippedCategory(entry) {
+  const extension = extensionOf(entry.name);
+  const size = entry._data?.uncompressedSize ?? 0;
+  if (looksTextual(entry.name) && size > MAX_TEXT_FILE_BYTES) return "Oversized text";
+  if (["png", "jpg", "jpeg", "gif", "svg", "webp", "bmp", "tif", "tiff", "ico"].includes(extension)) return "Images";
+  if (extension === "pdf") return "PDFs";
+  if (["doc", "docx", "odt", "pages"].includes(extension)) return "Documents";
+  if (["ppt", "pptx", "odp", "key"].includes(extension)) return "Presentations";
+  if (["xls", "xlsx", "ods", "numbers"].includes(extension)) return "Spreadsheets";
+  if (["mp3", "m4a", "wav", "aac", "ogg", "flac", "mp4", "m4v", "mov", "avi", "webm", "wmv"].includes(extension)) return "Audio/video";
+  if (["zip", "imscc", "gz", "tar", "7z", "rar"].includes(extension)) return "Archives";
+  return "Other files";
+}
+
+function skippedBreakdownText() {
+  const singularLabels = {
+    "Images": "image",
+    "PDFs": "PDF",
+    "Documents": "document",
+    "Presentations": "presentation",
+    "Spreadsheets": "spreadsheet",
+    "Audio/video": "audio/video file",
+    "Archives": "archive",
+    "Other files": "other file",
+    "Oversized text": "oversized text file"
+  };
+  return [...state.skippedBreakdown.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([category, count]) => `${count} ${count === 1 ? singularLabels[category] : category.toLowerCase()}`)
+    .join(" · ");
+}
+
+function humanizeSlug(value) {
+  let decoded = value;
+  try { decoded = decodeURIComponent(value); } catch { /* Keep the original slug. */ }
+  return decoded.replace(/[-_]+/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function fileInfoFromPath(filePath) {
+  const normalized = filePath.replace(/\\/g, "/");
+  const pageMatch = normalized.match(/(?:^|\/)wiki_content\/([^/]+?)\.(?:html?|xhtml)$/i);
+  if (!pageMatch) return { title: "", canvasUrl: "", kind: "file" };
+  const slug = pageMatch[1];
+  return {
+    title: humanizeSlug(slug),
+    canvasUrl: state.courseBaseUrl ? `${state.courseBaseUrl}/pages/${encodeURIComponent(decodeURIComponentSafe(slug))}` : "",
+    kind: "page"
+  };
+}
+
+function decodeURIComponentSafe(value) {
+  try { return decodeURIComponent(value); } catch { return value; }
+}
+
+function pageTitleFromHtml(text) {
+  try {
+    const documentNode = new DOMParser().parseFromString(text, "text/html");
+    const title = documentNode.querySelector("title")?.textContent?.trim();
+    return title ? decodeEntities(title) : "";
+  } catch {
+    return "";
+  }
+}
+
+function readableContext(text, start, length) {
+  const radius = 105;
+  let left = Math.max(0, start - radius);
+  let right = Math.min(text.length, start + length + radius);
+  while (left > 0 && !/[\n.!?]\s/.test(text.slice(left - 2, left + 1)) && start - left < 155) left--;
+  while (right < text.length && !/[\n.!?]\s/.test(text.slice(right - 1, right + 2)) && right - start < 210) right++;
+  const before = text.slice(left, start).replace(/\s+/g, " ").trimStart();
+  const match = text.slice(start, start + length);
+  const after = text.slice(start + length, right).replace(/\s+/g, " ").trimEnd();
+  return { before: `${left ? "…" : ""}${before}`, match, after: `${after}${right < text.length ? "…" : ""}` };
+}
+
+function lineNumberAt(text, index) {
+  let line = 1;
+  for (let i = 0; i < index; i++) if (text.charCodeAt(i) === 10) line++;
+  return line;
+}
+
+function searchValue(value, filePath, scope) {
+  for (const pattern of state.patterns) {
+    pattern.regex.lastIndex = 0;
+    let match;
+    let count = 0;
+    while ((match = pattern.regex.exec(value)) && count < MAX_MATCHES_PER_PATTERN_PER_FILE) {
+      const matched = match[0] || "";
+      state.results.push({
+        term: pattern.label,
+        file: filePath,
+        scope,
+        line: scope === "content" ? lineNumberAt(value, match.index) : null,
+        context: readableContext(value, match.index, matched.length),
+        rawMatch: matched
+      });
+      count++;
+      if (matched.length === 0) pattern.regex.lastIndex++;
+    }
+  }
+}
+
+function extractCourseTitle(text) {
+  const candidates = [
+    /<lomimscc:string>([^<]+)<\/lomimscc:string>/i,
+    /<title>([^<]+)<\/title>/i,
+    /<imsmd:title>\s*<imsmd:langstring[^>]*>([^<]+)</i
+  ];
+  for (const pattern of candidates) {
+    const match = text.match(pattern);
+    if (match && match[1].trim()) return decodeEntities(match[1].trim());
+  }
+  return null;
+}
+
+function decodeEntities(value) {
+  const textarea = document.createElement("textarea");
+  textarea.innerHTML = value;
+  return textarea.value;
+}
+
+function setProgress(label, percent) {
+  els.progressLabel.textContent = label;
+  els.progressBar.style.width = `${Math.max(3, Math.min(percent, 100))}%`;
+}
+
+function nextFrame() {
+  return new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+}
+
+async function runScan() {
+  clearReplacementDownload();
+  showMessage();
+  if (typeof JSZip === "undefined") {
+    showMessage("The archive reader did not load. Check your internet connection and refresh this page.");
+    return;
+  }
+  try {
+    state.patterns = buildPatterns();
+    state.courseBaseUrl = normalizeCourseUrl(els.courseUrl.value);
+  } catch (error) {
+    const prefix = error instanceof SyntaxError ? "Invalid regular expression: " : "";
+    showMessage(`${prefix}${error.message}`);
+    return;
+  }
+
+  state.results = [];
+  state.searchedFiles = 0;
+  state.skippedFiles = 0;
+  state.skippedBreakdown = new Map();
+  state.courseTitle = state.file.name.replace(/\.(imscc|zip)$/i, "");
+  state.fileInfo = new Map();
+  els.setup.classList.add("hidden");
+  els.results.classList.add("hidden");
+  els.progress.classList.remove("hidden");
+  setProgress("Opening the export…", 5);
+  await nextFrame();
+
+  try {
+    const zip = await JSZip.loadAsync(state.file);
+    const files = Object.values(zip.files).filter((entry) => !entry.dir);
+    const readable = files.filter((entry) => looksTextual(entry.name) && (entry._data?.uncompressedSize ?? 0) <= MAX_TEXT_FILE_BYTES);
+    const readableNames = new Set(readable.map((entry) => entry.name));
+    state.skippedFiles = files.length - readable.length;
+    for (const entry of files) {
+      if (readableNames.has(entry.name)) continue;
+      const category = skippedCategory(entry);
+      state.skippedBreakdown.set(category, (state.skippedBreakdown.get(category) || 0) + 1);
+    }
+
+    for (const entry of files) state.fileInfo.set(entry.name, fileInfoFromPath(entry.name));
+
+    if (els.filenames.checked) {
+      for (const entry of files) searchValue(entry.name, entry.name, "filename");
+    }
+
+    for (let i = 0; i < readable.length; i++) {
+      const entry = readable[i];
+      setProgress(`Searching ${entry.name}`, 8 + ((i + 1) / Math.max(readable.length, 1)) * 86);
+      const text = await entry.async("string");
+      state.searchedFiles++;
+      if (/imsmanifest\.xml$/i.test(entry.name)) state.courseTitle = extractCourseTitle(text) || state.courseTitle;
+      const info = state.fileInfo.get(entry.name);
+      if (info?.kind === "page") info.title = pageTitleFromHtml(text) || info.title;
+      searchValue(text, entry.name, "content");
+      if (i % 8 === 0) await nextFrame();
+    }
+
+    setProgress("Preparing results…", 98);
+    await nextFrame();
+    showResults();
+  } catch (error) {
+    els.progress.classList.add("hidden");
+    els.setup.classList.remove("hidden");
+    showMessage(`This archive could not be read: ${error.message}`);
+  }
+}
+
+function resultSearchText(result) {
+  const info = state.fileInfo.get(result.file);
+  return `${result.term} ${info?.title || ""} ${result.file} ${result.context.before} ${result.context.match} ${result.context.after}`.toLowerCase();
+}
+
+function externalLinkIcon() {
+  return `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M9 3h4v4M13 3 7.5 8.5M12 9.5V12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+
+function renderResults() {
+  const query = els.filter.value.trim().toLowerCase();
+  const filtered = query ? state.results.filter((result) => resultSearchText(result).includes(query)) : state.results;
+  els.list.replaceChildren();
+  els.empty.classList.toggle("hidden", state.results.length !== 0);
+  els.filterEmpty.classList.toggle("hidden", state.results.length === 0 || filtered.length !== 0);
+  if (!filtered.length) return;
+
+  const groupField = els.groupBy.value;
+  const groups = new Map();
+  for (const result of filtered) {
+    const key = result[groupField];
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(result);
+  }
+
+  const fragment = document.createDocumentFragment();
+  for (const [key, items] of [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+    const group = document.createElement("article");
+    group.className = "card result-group";
+    const header = document.createElement("button");
+    header.type = "button";
+    header.className = "group-header";
+    header.setAttribute("aria-expanded", "true");
+    const info = groupField === "file" ? state.fileInfo.get(key) : null;
+    const displayTitle = info?.title || key;
+    const pathLabel = info?.title ? `<small>${escapeHtml(key)}</small>` : "";
+    header.innerHTML = `<span class="group-chevron" aria-hidden="true">⌄</span><span class="group-title"><strong title="${escapeHtml(displayTitle)}">${escapeHtml(displayTitle)}</strong>${pathLabel}</span><span class="group-count">${items.length}</span>`;
+    header.addEventListener("click", () => {
+      group.classList.toggle("collapsed");
+      header.setAttribute("aria-expanded", String(!group.classList.contains("collapsed")));
+    });
+    const body = document.createElement("div");
+    body.className = "group-body";
+    for (const result of items) body.append(makeMatchRow(result, groupField));
+    const headerRow = document.createElement("div");
+    headerRow.className = "group-header-row";
+    headerRow.append(header);
+    if (info?.canvasUrl) {
+      const link = document.createElement("a");
+      link.className = "open-page-link";
+      link.href = info.canvasUrl;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.setAttribute("aria-label", `Open ${displayTitle} in Canvas`);
+      link.innerHTML = `<span>Open in Canvas</span>${externalLinkIcon()}`;
+      headerRow.append(link);
+    }
+    group.append(headerRow, body);
+    fragment.append(group);
+  }
+  els.list.append(fragment);
+}
+
+function makeMatchRow(result, groupField) {
+  const row = document.createElement("div");
+  row.className = "match-row";
+  const secondary = groupField === "file" ? result.term : result.file;
+  const info = state.fileInfo.get(result.file);
+  const metadata = [result.scope === "content" && result.line ? `Line ${result.line}` : null, result.scope === "content" && groupField === "term" ? result.file : null].filter(Boolean).join(" · ");
+  const pageLink = groupField === "term" && info?.canvasUrl ? `${metadata ? " · " : ""}<a href="${escapeHtml(info.canvasUrl)}" target="_blank" rel="noopener noreferrer">Open ${escapeHtml(info.title || "page")} in Canvas ↗</a>` : "";
+  row.innerHTML = `
+    <div class="match-term" title="${escapeHtml(secondary)}">${escapeHtml(secondary)}</div>
+    <div class="match-main">
+      <div class="match-context">${escapeHtml(result.context.before)}<mark>${escapeHtml(result.context.match)}</mark>${escapeHtml(result.context.after)}</div>
+      ${metadata || pageLink ? `<div class="match-meta">${escapeHtml(metadata)}${pageLink}</div>` : ""}
+    </div>
+    <span class="scope-badge">${escapeHtml(result.scope)}</span>`;
+  return row;
+}
+
+function showResults() {
+  els.progress.classList.add("hidden");
+  els.results.classList.remove("hidden");
+  els.courseTitle.textContent = state.courseTitle;
+  els.subtitle.textContent = `${state.patterns.length} search ${state.patterns.length === 1 ? "pattern" : "patterns"} · ${state.file.name}`;
+  els.matchCount.textContent = state.results.length.toLocaleString();
+  els.fileCount.textContent = new Set(state.results.map((result) => result.file)).size.toLocaleString();
+  els.searchedCount.textContent = state.searchedFiles.toLocaleString();
+  els.skippedCount.textContent = state.skippedFiles.toLocaleString();
+  els.skippedBreakdown.textContent = skippedBreakdownText();
+  els.skippedBreakdown.title = skippedBreakdownText();
+  els.filter.value = "";
+  renderResults();
+  updateReplaceButton();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+async function downloadReplacedArchive() {
+  clearReplacementDownload();
+  const { pairs, error } = getReplacementPairs();
+  if (error || !pairs.length) {
+    els.replaceStatus.textContent = error || "Enter replacement phrases first.";
+    return;
+  }
+  if (!state.results.some((result) => result.scope === "content")) {
+    els.replaceStatus.textContent = "No readable file contents matched, so there is nothing to replace.";
+    return;
+  }
+
+  els.results.classList.add("hidden");
+  els.progress.classList.remove("hidden");
+  els.replaceDownload.disabled = true;
+  setProgress("Preparing a copy with replacements…", 5);
+  await nextFrame();
+
+  try {
+    // Reopen the selected file so this operation never changes the original archive.
+    const zip = await JSZip.loadAsync(state.file);
+    const files = Object.values(zip.files).filter((entry) => !entry.dir);
+    const readable = files.filter((entry) => looksTextual(entry.name) && (entry._data?.uncompressedSize ?? 0) <= MAX_TEXT_FILE_BYTES);
+    let changedFiles = 0;
+    let totalReplacements = 0;
+
+    for (let i = 0; i < readable.length; i++) {
+      const entry = readable[i];
+      setProgress(`Applying replacements in ${entry.name}`, 8 + ((i + 1) / Math.max(readable.length, 1)) * 78);
+      let text = await entry.async("string");
+      let fileReplacements = 0;
+      for (let j = 0; j < pairs.length; j++) {
+        const sourcePattern = state.patterns[j].regex;
+        const regex = new RegExp(sourcePattern.source, sourcePattern.flags);
+        text = text.replace(regex, () => {
+          fileReplacements++;
+          return pairs[j].replacement;
+        });
+      }
+      if (fileReplacements) {
+        zip.file(entry.name, text, {
+          date: entry.date,
+          comment: entry.comment,
+          unixPermissions: entry.unixPermissions
+        });
+        changedFiles++;
+        totalReplacements += fileReplacements;
+      }
+      if (i % 8 === 0) await nextFrame();
+    }
+
+    if (!totalReplacements) {
+      els.progress.classList.add("hidden");
+      els.results.classList.remove("hidden");
+      updateReplaceButton();
+      els.replaceStatus.textContent = "No readable file contents contained the search phrases, so no export was created.";
+      return;
+    }
+
+    setProgress("Building the replaced export…", 92);
+    const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE" });
+    const originalName = state.file.name;
+    const outputName = originalName.replace(/\.(imscc|zip)$/i, "-replaced.$1");
+    state.replacementDownloadUrl = URL.createObjectURL(blob);
+    els.replaceSave.href = state.replacementDownloadUrl;
+    els.replaceSave.download = outputName;
+    els.replaceSave.textContent = `Download ${outputName}`;
+    els.replaceSave.classList.remove("hidden");
+
+    els.progress.classList.add("hidden");
+    els.results.classList.remove("hidden");
+    updateReplaceButton();
+    els.replaceStatus.textContent = `The replaced export is ready: ${totalReplacements.toLocaleString()} replacement${totalReplacements === 1 ? "" : "s"} across ${changedFiles.toLocaleString()} file${changedFiles === 1 ? "" : "s"}. Select the download link below. The original export is unchanged.`;
+  } catch (error) {
+    els.progress.classList.add("hidden");
+    els.results.classList.remove("hidden");
+    updateReplaceButton();
+    els.replaceStatus.textContent = `Could not create the replaced export: ${error.message}`;
+  }
+}
+
+function csvCell(value) {
+  return `"${String(value ?? "").replace(/"/g, '""')}"`;
+}
+
+function exportCsv() {
+  const rows = [["Search term", "Page title", "Canvas URL", "File", "Scope", "Line", "Matched text", "Context"]];
+  for (const result of state.results) {
+    const info = state.fileInfo.get(result.file);
+    rows.push([
+      result.term,
+      info?.title || "",
+      info?.canvasUrl || "",
+      result.file,
+      result.scope,
+      result.line ?? "",
+      result.rawMatch,
+      `${result.context.before}${result.context.match}${result.context.after}`
+    ]);
+  }
+  const csv = rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
+  const blob = new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `${state.file.name.replace(/\.(imscc|zip)$/i, "")}-search-results.csv`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 0);
+}
+
+els.fileInput.addEventListener("change", () => setFile(els.fileInput.files[0]));
+els.removeFile.addEventListener("click", () => setFile(null));
+els.terms.addEventListener("input", updateScanButton);
+els.scan.addEventListener("click", runScan);
+els.filter.addEventListener("input", renderResults);
+els.groupBy.addEventListener("change", renderResults);
+els.exportCsv.addEventListener("click", exportCsv);
+els.replaceDownload.addEventListener("click", downloadReplacedArchive);
+els.replacements.addEventListener("input", updateReplaceButton);
+
+for (const eventName of ["dragenter", "dragover"]) {
+  els.dropZone.addEventListener(eventName, (event) => {
+    event.preventDefault();
+    els.dropZone.classList.add("dragging");
+  });
+}
+for (const eventName of ["dragleave", "drop"]) {
+  els.dropZone.addEventListener(eventName, (event) => {
+    event.preventDefault();
+    els.dropZone.classList.remove("dragging");
+  });
+}
+els.dropZone.addEventListener("drop", (event) => setFile(event.dataTransfer.files[0]));
+
+$("#load-example").addEventListener("click", () => {
+  els.terms.value = "old department name\nexample.edu/old-page\nSpring 2024";
+  updateScanButton();
+  els.terms.focus();
+});
+
+$("#new-search").addEventListener("click", () => {
+  clearReplacementDownload();
+  els.results.classList.add("hidden");
+  els.setup.classList.remove("hidden");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+  </script>
+
+
+</body></html>
