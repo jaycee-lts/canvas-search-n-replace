@@ -144,6 +144,19 @@ select { padding: 8px 28px 8px 10px; border: 1px solid var(--line); border-radiu
 .result-group.collapsed .group-body { display: none; }
 .match-row { display: grid; grid-template-columns: minmax(100px, 170px) 1fr auto; gap: 14px; align-items: start; padding: 13px 0; border-bottom: 1px solid var(--line); }
 .match-row:last-child { border-bottom: 0; }
+.match-select { display: flex; align-items: flex-start; gap: 8px; }
+.match-select input { margin: 3px 0 0; accent-color: var(--accent); }
+.selection-actions { display: flex; align-items: center; gap: 12px; margin: 12px 0; }
+.selection-actions .field-help { margin: 0; }
+.module-select { display: flex; align-items: center; gap: 6px; padding: 0 8px; color: var(--ink-soft); font-size: 11px; white-space: nowrap; }
+.module-select input { accent-color: var(--accent); }
+.replace-dialog { width: min(560px, calc(100% - 28px)); max-height: 85vh; padding: 24px; border: 1px solid var(--line-strong); border-radius: 18px; color: var(--ink); background: var(--card); box-shadow: 0 24px 80px rgba(36,24,28,.25); }
+.replace-dialog::backdrop { background: rgba(36,24,28,.48); }
+.replace-dialog h2 { margin: 0 0 8px; }
+.replace-dialog-phrases { display: grid; gap: 12px; max-height: 48vh; overflow: auto; margin: 18px 0; }
+.replace-dialog-row { display: grid; gap: 6px; color: var(--ink-soft); font-size: 13px; }
+.replace-dialog-row input { width: 100%; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 9px; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 10px; }
 .match-term { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--accent-dark); font-family: "DM Mono", monospace; font-size: 11px; font-weight: 500; }
 .match-main { min-width: 0; }
 .match-context { overflow-wrap: anywhere; color: var(--ink-soft); font-family: "DM Mono", monospace; font-size: 11.5px; line-height: 1.65; }
@@ -268,7 +281,9 @@ Spring 2024"></textarea>
         <textarea id="replacement-terms" rows="4" placeholder="new department name
 new.example.edu/page
 Fall 2026"></textarea>
-        <p class="field-help">To replace text, enter one non-empty replacement per search phrase, in the same order; blank lines are ignored. Replacements change readable file contents only; filenames and skipped files stay unchanged. Search results are capped per phrase and file, but replacement applies to all matches.</p>
+        <p class="field-help">To replace text, enter one non-empty replacement per search phrase, in the same order; blank lines are ignored. Search results are capped per phrase and file. Only selected content matches are changed; filenames and skipped files stay unchanged.</p>
+        <label class="check"><input id="preserve-urls" type="checkbox" checked><span>Skip URLs and link destinations</span></label>
+        <p class="field-help">When checked, URL matches are shown but marked and excluded from selection. URL targets and HTML link attributes stay unchanged; visible link text can still be replaced.</p>
 
         <div class="options" aria-label="Search options">
           <label class="check"><input id="use-regex" type="checkbox"><span>Regular expressions</span></label>
@@ -311,6 +326,11 @@ Fall 2026"></textarea>
 
       <p id="replace-status" class="field-help" role="status" aria-live="polite"></p>
       <a id="replace-save" class="secondary-button hidden" href="#" download>Download replaced export</a>
+      <div class="selection-actions">
+        <button id="select-all-matches" class="text-button" type="button">Select all content matches</button>
+        <button id="clear-match-selection" class="text-button" type="button">Clear selection</button>
+        <span id="selection-count" class="field-help"></span>
+      </div>
 
       <div class="summary-grid">
         <article class="summary-card"><span id="match-count" class="summary-number accent">0</span><span>Matches</span></article>
@@ -329,6 +349,7 @@ Fall 2026"></textarea>
           <span>Group by</span>
           <select id="group-by">
             <option value="file">File</option>
+            <option value="module">Module</option>
             <option value="term">Search term</option>
           </select>
         </label>
@@ -343,6 +364,18 @@ Fall 2026"></textarea>
       <p id="filter-empty" class="filter-empty hidden">No results match this filter.</p>
     </section>
   </main>
+
+  <dialog id="replace-dialog" class="replace-dialog">
+    <form method="dialog" id="replace-confirm-form">
+      <h2>Confirm replacements</h2>
+      <p class="field-help">Review or change each replacement. Only selected content matches will be changed.</p>
+      <div id="replace-dialog-phrases" class="replace-dialog-phrases"></div>
+      <div class="dialog-actions">
+        <button id="cancel-replace" class="secondary-button" type="button">Cancel</button>
+        <button class="primary-button compact" type="submit">Confirm and prepare export</button>
+      </div>
+    </form>
+  </dialog>
 
   <footer>
     <p>Private by design: processing stays in your browser. Password-protected archives are not supported.</p>
@@ -367,7 +400,9 @@ const state = {
   skippedBreakdown: new Map(),
   courseTitle: "Canvas course export",
   courseBaseUrl: "",
-  fileInfo: new Map()
+  fileInfo: new Map(),
+  moduleByFile: new Map(),
+  selectedResults: new Set()
 };
 
 const $ = (selector) => document.querySelector(selector);
@@ -384,6 +419,7 @@ const els = {
   courseUrl: $("#course-url"),
   terms: $("#search-terms"),
   replacements: $("#replacement-terms"),
+  preserveUrls: $("#preserve-urls"),
   regex: $("#use-regex"),
   caseSensitive: $("#case-sensitive"),
   wholeWord: $("#whole-word"),
@@ -407,7 +443,13 @@ const els = {
   exportCsv: $("#export-csv"),
   replaceDownload: $("#replace-download"),
   replaceStatus: $("#replace-status"),
-  replaceSave: $("#replace-save")
+  replaceSave: $("#replace-save"),
+  replaceDialog: $("#replace-dialog"),
+  replaceDialogPhrases: $("#replace-dialog-phrases"),
+  selectAllMatches: $("#select-all-matches"),
+  clearMatchSelection: $("#clear-match-selection"),
+  selectionCount: $("#selection-count"),
+  replaceConfirmForm: $("#replace-confirm-form")
 };
 
 function formatBytes(bytes) {
@@ -440,16 +482,52 @@ function getReplacementPairs() {
   return { pairs: terms.map((term, index) => ({ term, replacement: replacements[index] })), error: "" };
 }
 
+function shouldSkipUrlReplacement(text, start, length, fileName) {
+  const end = start + length;
+  const extension = fileName.split(".").pop()?.toLowerCase();
+  if (["html", "htm", "xhtml", "xml", "svg"].includes(extension)) {
+    const tagStart = text.lastIndexOf("<", start);
+    const tagEnd = text.lastIndexOf(">", start);
+    if (tagStart > tagEnd && text.indexOf(">", tagStart) >= end) return true;
+
+    // Canvas stores external tool destinations as text inside XML URL fields.
+    const urlField = /<([\w:.-]*(?:url|href|uri|destination))\b[^>]*>([\s\S]*?)<\/\1\s*>/gi;
+    let field;
+    while ((field = urlField.exec(text))) {
+      const valueStart = field.index + field[0].indexOf(">") + 1;
+      const valueEnd = field.index + field[0].lastIndexOf("</");
+      if (start >= valueStart && end <= valueEnd) return true;
+    }
+  }
+
+  const destinationPatterns = [/(?:https?:\/\/|ftp:\/\/|mailto:|tel:|www\.)[^\s<>"']+/gi, /\]\(\s*[^)]*\)/g];
+  return destinationPatterns.some((pattern) => {
+    pattern.lastIndex = 0;
+    let destination;
+    while ((destination = pattern.exec(text))) {
+      const destinationEnd = destination.index + destination[0].length;
+      if (start < destinationEnd && end > destination.index) return true;
+    }
+    return false;
+  });
+}
+
+function isReplaceableResult(result) {
+  return result.scope === "content" && (!els.preserveUrls.checked || !result.isUrlTarget);
+}
+
 function updateReplaceButton() {
   const { pairs, error } = getReplacementPairs();
-  const hasContentMatches = state.results.some((result) => result.scope === "content");
+  const selectedCount = state.results.filter((result) => isReplaceableResult(result) && state.selectedResults.has(result.id)).length;
+  const hasContentMatches = selectedCount > 0;
   els.replaceDownload.disabled = Boolean(error) || pairs.length === 0 || !hasContentMatches;
+  els.selectionCount.textContent = `${selectedCount} content match${selectedCount === 1 ? "" : "es"} selected`;
   if (error) {
     els.replaceStatus.textContent = error;
   } else if (pairs.length && !hasContentMatches && state.results.length) {
-    els.replaceStatus.textContent = "No readable file contents matched. Filename matches cannot be replaced.";
+    els.replaceStatus.textContent = "Select at least one content match. Filename matches cannot be replaced.";
   } else if (pairs.length) {
-    els.replaceStatus.textContent = "The original export stays unchanged. Replacements are applied in the order listed.";
+    els.replaceStatus.textContent = "The original export stays unchanged. Selected matches will be replaced after confirmation; URL targets are skipped.";
   } else {
     els.replaceStatus.textContent = "Add replacement phrases to enable a replaced export download.";
   }
@@ -618,9 +696,14 @@ function searchValue(value, filePath, scope) {
     while ((match = pattern.regex.exec(value)) && count < MAX_MATCHES_PER_PATTERN_PER_FILE) {
       const matched = match[0] || "";
       state.results.push({
+        id: state.results.length,
         term: pattern.label,
+        patternIndex: state.patterns.indexOf(pattern),
         file: filePath,
+        module: state.moduleByFile.get(filePath) || "Unassigned content",
         scope,
+        index: match.index,
+        isUrlTarget: scope === "content" && shouldSkipUrlReplacement(value, match.index, matched.length, filePath),
         line: scope === "content" ? lineNumberAt(value, match.index) : null,
         context: readableContext(value, match.index, matched.length),
         rawMatch: matched
@@ -629,6 +712,53 @@ function searchValue(value, filePath, scope) {
       if (matched.length === 0) pattern.regex.lastIndex++;
     }
   }
+}
+
+function xmlChildrenByLocalName(parent, localName) {
+  return Array.from(parent.getElementsByTagNameNS("*", localName));
+}
+
+async function buildModuleMap(zip, files) {
+  const map = new Map();
+  const findEntry = (suffix) => files.find((entry) => entry.name.replace(/\\/g, "/").toLowerCase().endsWith(suffix));
+  const moduleEntry = findEntry("course_settings/module_meta.xml");
+  const manifestEntry = findEntry("imsmanifest.xml");
+  if (!moduleEntry || !manifestEntry) return map;
+
+  const [moduleText, manifestText] = await Promise.all([moduleEntry.async("string"), manifestEntry.async("string")]);
+  const parser = new DOMParser();
+  const moduleDoc = parser.parseFromString(moduleText, "application/xml");
+  const manifestDoc = parser.parseFromString(manifestText, "application/xml");
+  if (moduleDoc.querySelector("parsererror") || manifestDoc.querySelector("parsererror")) return map;
+
+  const pathsByResource = new Map();
+  for (const resource of xmlChildrenByLocalName(manifestDoc, "resource")) {
+    const resourceId = resource.getAttribute("identifier");
+    if (!resourceId) continue;
+    const paths = new Set();
+    const href = resource.getAttribute("href");
+    if (href) paths.add(decodeURIComponentSafe(href).replace(/^\.\//, ""));
+    for (const fileNode of xmlChildrenByLocalName(resource, "file")) {
+      const fileHref = fileNode.getAttribute("href");
+      if (fileHref) paths.add(decodeURIComponentSafe(fileHref).replace(/^\.\//, ""));
+    }
+    pathsByResource.set(resourceId, [...paths]);
+  }
+
+  for (const moduleNode of xmlChildrenByLocalName(moduleDoc, "module")) {
+    const titleNode = xmlChildrenByLocalName(moduleNode, "title")[0];
+    const moduleTitle = titleNode?.textContent?.trim();
+    if (!moduleTitle) continue;
+    for (const item of xmlChildrenByLocalName(moduleNode, "item")) {
+      const reference = xmlChildrenByLocalName(item, "identifierref")[0]?.textContent?.trim();
+      if (!reference) continue;
+      for (const path of pathsByResource.get(reference) || []) {
+        const normalized = path.replace(/\\/g, "/");
+        if (zip.file(normalized) && !map.has(normalized)) map.set(normalized, moduleTitle);
+      }
+    }
+  }
+  return map;
 }
 
 function extractCourseTitle(text) {
@@ -676,6 +806,7 @@ async function runScan() {
   }
 
   state.results = [];
+  state.selectedResults.clear();
   state.searchedFiles = 0;
   state.skippedFiles = 0;
   state.skippedBreakdown = new Map();
@@ -690,6 +821,7 @@ async function runScan() {
   try {
     const zip = await JSZip.loadAsync(state.file);
     const files = Object.values(zip.files).filter((entry) => !entry.dir);
+    state.moduleByFile = await buildModuleMap(zip, files);
     const readable = files.filter((entry) => looksTextual(entry.name) && (entry._data?.uncompressedSize ?? 0) <= MAX_TEXT_FILE_BYTES);
     const readableNames = new Set(readable.map((entry) => entry.name));
     state.skippedFiles = files.length - readable.length;
@@ -718,6 +850,7 @@ async function runScan() {
     }
 
     setProgress("Preparing results…", 98);
+    state.selectedResults = new Set(state.results.filter(isReplaceableResult).map((result) => result.id));
     await nextFrame();
     showResults();
   } catch (error) {
@@ -774,6 +907,28 @@ function renderResults() {
     const headerRow = document.createElement("div");
     headerRow.className = "group-header-row";
     headerRow.append(header);
+    if (groupField === "module") {
+      const contentItems = state.results.filter((result) => isReplaceableResult(result) && result.module === key);
+      const moduleCheckbox = document.createElement("input");
+      moduleCheckbox.type = "checkbox";
+      const selectedCount = contentItems.filter((result) => state.selectedResults.has(result.id)).length;
+      moduleCheckbox.checked = contentItems.length > 0 && selectedCount === contentItems.length;
+      moduleCheckbox.indeterminate = selectedCount > 0 && selectedCount < contentItems.length;
+      moduleCheckbox.setAttribute("aria-label", `Select all matches in ${key}`);
+      moduleCheckbox.addEventListener("click", (event) => event.stopPropagation());
+      moduleCheckbox.addEventListener("change", () => {
+        for (const result of contentItems) {
+          if (moduleCheckbox.checked) state.selectedResults.add(result.id);
+          else state.selectedResults.delete(result.id);
+        }
+        renderResults();
+        updateReplaceButton();
+      });
+      const moduleSelect = document.createElement("label");
+      moduleSelect.className = "module-select";
+      moduleSelect.append(moduleCheckbox, document.createTextNode("Select module"));
+      headerRow.append(moduleSelect);
+    }
     if (info?.canvasUrl) {
       const link = document.createElement("a");
       link.className = "open-page-link";
@@ -796,14 +951,33 @@ function makeMatchRow(result, groupField) {
   const secondary = groupField === "file" ? result.term : result.file;
   const info = state.fileInfo.get(result.file);
   const metadata = [result.scope === "content" && result.line ? `Line ${result.line}` : null, result.scope === "content" && groupField === "term" ? result.file : null].filter(Boolean).join(" · ");
-  const pageLink = groupField === "term" && info?.canvasUrl ? `${metadata ? " · " : ""}<a href="${escapeHtml(info.canvasUrl)}" target="_blank" rel="noopener noreferrer">Open ${escapeHtml(info.title || "page")} in Canvas ↗</a>` : "";
+  const pageLink = groupField !== "file" && info?.canvasUrl ? `${metadata ? " · " : ""}<a href="${escapeHtml(info.canvasUrl)}" target="_blank" rel="noopener noreferrer">Open ${escapeHtml(info.title || "page")} in Canvas ↗</a>` : "";
+  const termCell = document.createElement("label");
+  termCell.className = "match-term match-select";
+  termCell.title = escapeHtml(secondary);
+  if (result.scope === "content") {
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = isReplaceableResult(result) && state.selectedResults.has(result.id);
+    checkbox.disabled = !isReplaceableResult(result);
+    checkbox.setAttribute("aria-label", result.isUrlTarget ? `URL match ${result.context.match} will be preserved` : `Include match ${result.context.match} in replacement`);
+    checkbox.addEventListener("change", () => {
+      if (checkbox.checked) state.selectedResults.add(result.id);
+      else state.selectedResults.delete(result.id);
+      updateReplaceButton();
+    });
+    termCell.append(checkbox);
+  }
+  const termText = document.createElement("span");
+  termText.textContent = secondary;
+  termCell.append(termText);
   row.innerHTML = `
-    <div class="match-term" title="${escapeHtml(secondary)}">${escapeHtml(secondary)}</div>
     <div class="match-main">
       <div class="match-context">${escapeHtml(result.context.before)}<mark>${escapeHtml(result.context.match)}</mark>${escapeHtml(result.context.after)}</div>
       ${metadata || pageLink ? `<div class="match-meta">${escapeHtml(metadata)}${pageLink}</div>` : ""}
     </div>
-    <span class="scope-badge">${escapeHtml(result.scope)}</span>`;
+    <span class="scope-badge">${escapeHtml(result.isUrlTarget && els.preserveUrls.checked ? "URL kept" : result.scope)}</span>`;
+  row.prepend(termCell);
   return row;
 }
 
@@ -824,17 +998,36 @@ function showResults() {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-async function downloadReplacedArchive() {
+function downloadReplacedArchive() {
   clearReplacementDownload();
   const { pairs, error } = getReplacementPairs();
   if (error || !pairs.length) {
     els.replaceStatus.textContent = error || "Enter replacement phrases first.";
     return;
   }
-  if (!state.results.some((result) => result.scope === "content")) {
-    els.replaceStatus.textContent = "No readable file contents matched, so there is nothing to replace.";
+  if (!state.results.some((result) => result.scope === "content" && state.selectedResults.has(result.id))) {
+    els.replaceStatus.textContent = "Select at least one content match to replace.";
     return;
   }
+
+  els.replaceDialogPhrases.replaceChildren();
+  pairs.forEach((pair, index) => {
+    const row = document.createElement("label");
+    row.className = "replace-dialog-row";
+    const caption = document.createElement("span");
+    caption.textContent = `Replace “${pair.term}” with`;
+    const input = document.createElement("input");
+    input.type = "text";
+    input.required = true;
+    input.value = pair.replacement;
+    input.dataset.termIndex = String(index);
+    row.append(caption, input);
+    els.replaceDialogPhrases.append(row);
+  });
+  els.replaceDialog.showModal();
+}
+
+async function prepareReplacedArchive(pairs) {
 
   els.results.classList.add("hidden");
   els.progress.classList.remove("hidden");
@@ -853,15 +1046,18 @@ async function downloadReplacedArchive() {
     for (let i = 0; i < readable.length; i++) {
       const entry = readable[i];
       setProgress(`Applying replacements in ${entry.name}`, 8 + ((i + 1) / Math.max(readable.length, 1)) * 78);
-      let text = await entry.async("string");
+      const originalText = await entry.async("string");
+      let text = originalText;
+      const selected = state.results
+        .filter((result) => isReplaceableResult(result) && result.file === entry.name && state.selectedResults.has(result.id))
+        .sort((a, b) => b.index - a.index);
       let fileReplacements = 0;
-      for (let j = 0; j < pairs.length; j++) {
-        const sourcePattern = state.patterns[j].regex;
-        const regex = new RegExp(sourcePattern.source, sourcePattern.flags);
-        text = text.replace(regex, () => {
-          fileReplacements++;
-          return pairs[j].replacement;
-        });
+      for (const result of selected) {
+        if (els.preserveUrls.checked && shouldSkipUrlReplacement(originalText, result.index, result.rawMatch.length, entry.name)) continue;
+        const replacement = pairs[result.patternIndex]?.replacement;
+        if (replacement === undefined) continue;
+        text = text.slice(0, result.index) + replacement + text.slice(result.index + result.rawMatch.length);
+        fileReplacements++;
       }
       if (fileReplacements) {
         zip.file(entry.name, text, {
@@ -904,6 +1100,28 @@ async function downloadReplacedArchive() {
     els.replaceStatus.textContent = `Could not create the replaced export: ${error.message}`;
   }
 }
+
+els.replaceConfirmForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const { pairs } = getReplacementPairs();
+  const editedPairs = pairs.map((pair, index) => ({
+    ...pair,
+    replacement: els.replaceDialogPhrases.querySelector(`[data-term-index="${index}"]`).value
+  }));
+  els.replaceDialog.close();
+  prepareReplacedArchive(editedPairs);
+});
+$("#cancel-replace").addEventListener("click", () => els.replaceDialog.close());
+els.selectAllMatches.addEventListener("click", () => {
+  state.selectedResults = new Set(state.results.filter(isReplaceableResult).map((result) => result.id));
+  renderResults();
+  updateReplaceButton();
+});
+els.clearMatchSelection.addEventListener("click", () => {
+  state.selectedResults.clear();
+  renderResults();
+  updateReplaceButton();
+});
 
 function csvCell(value) {
   return `"${String(value ?? "").replace(/"/g, '""')}"`;

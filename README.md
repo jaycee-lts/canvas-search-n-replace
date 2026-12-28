@@ -8,7 +8,9 @@ A static browser tool for searching Canvas `.imscc` and `.zip` exports, with phr
 2. Keep `index.html` and `jszip.bundle.js` together in the same folder.
 3. Open `index.html` in a modern browser.
 4. Choose a Canvas export, enter one search phrase per line, and optionally enter one replacement per phrase in the same order.
-5. Search. On the results view, choose **Prepare replaced export**, then click the download link that appears.
+5. Search. Replaceable content matches start selected; URL targets are marked **URL kept** and cannot be selected while **Skip URLs and link destinations** is checked. Uncheck any other matches you want to leave unchanged. Use **Group by → Module** to select or clear all replaceable matches in a module at once, or use the selection controls above the results.
+6. Choose **Prepare replaced export**. Review or edit each old-to-new phrase in the confirmation dialog, then choose **Confirm and prepare export**.
+7. Click the download link that appears.
 
 The original archive is left unchanged. The export is processed in the visitor's browser; it is not sent to the hosting server.
 
