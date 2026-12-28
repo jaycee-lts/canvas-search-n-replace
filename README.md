@@ -1,4 +1,4 @@
-# Canvas Export Search
+[# Canvas Export Search](https://jaycee-lts.github.io/canvas-search-n-replace/)
 
 A static browser tool for searching Canvas `.imscc` and `.zip` exports, with phrase replacement and a download of the updated archive.
 
